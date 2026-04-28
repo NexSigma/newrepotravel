@@ -1,0 +1,95 @@
+{
+  "theme": "light",
+  "archetype": "1 (Organic & Earthy)",
+  "vibe": "Clean Scandinavian travel-journal vibe, editorial, grounded, analog.",
+  "colors": {
+    "background": "#F9F8F6",
+    "surface": "#F2F1EC",
+    "surface_glass": "rgba(249, 248, 246, 0.8)",
+    "primary": "#C27357",
+    "primary_hover": "#A8634B",
+    "secondary": "#4A5D4E",
+    "text_primary": "#1C1C1A",
+    "text_secondary": "#63635E",
+    "border": "#E5E4E0",
+    "accent_subtle": "#DBCBA7"
+  },
+  "typography": {
+    "font_families": {
+      "heading": "Playfair Display",
+      "body": "Work Sans",
+      "mono": "IBM Plex Mono"
+    },
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl tracking-tighter leading-none font-medium",
+      "h2": "text-3xl sm:text-4xl tracking-tight leading-none font-medium",
+      "h3": "text-xl sm:text-2xl tracking-tight",
+      "body": "text-base leading-relaxed",
+      "label": "text-xs uppercase tracking-[0.2em] font-mono"
+    }
+  },
+  "spacing_and_layout": {
+    "container_padding": "px-6 md:px-12 lg:px-24",
+    "section_gap": "py-20 md:py-32",
+    "bento_grid": "grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12",
+    "card_radius": "rounded-none",
+    "border_style": "border border-[#E5E4E0]"
+  },
+  "components": {
+    "form_elements": "Shadcn UI, highly customized. Flat borders, no shadows. Focus ring should be primary color. Use pure Tailwind for layout, avoid standard Shadcn Cards for main wrapping.",
+    "buttons": "Flat solid background, no rounded corners (`rounded-none`), aggressive hover states (e.g. text color shift, background darken). Add `data-testid` to all.",
+    "cards": "Avoid generic drop shadows. Use Neumorphism 'Clay & Crisp' variant or pure flat Grid Borders. 1px solid border `#E5E4E0` with flat background.",
+    "calendar": "Shadcn Calendar, styled with warm earthy colors. Remove default blue.",
+    "map": "Use embedded map with a custom minimal, light grey/sand map style to match the background if using Mapbox or Google Maps styling."
+  },
+  "motion_and_interactions": {
+    "hover": "Slight lift (`-translate-y-1`), subtle border darken, text color shift. Smooth transitions.",
+    "page_load": "Staggered fade-up for bento grid items. Smooth scrolling via lenis."
+  },
+  "media_urls": {
+    "hero_backgrounds": [
+      {
+        "url": "https://images.pexels.com/photos/31692570/pexels-photo-31692570.jpeg",
+        "description": "Captivating winter scene snowy mountains Tromsø - Use for Hero landing overlay"
+      },
+      {
+        "url": "https://images.pexels.com/photos/32065562/pexels-photo-32065562.jpeg",
+        "description": "Vibrant aerial view of Grananas rural landscape - Alternative Hero"
+      }
+    ],
+    "destination_places": [
+      {
+        "url": "https://images.pexels.com/photos/33100918/pexels-photo-33100918.jpeg",
+        "description": "Vienna street scene - Use in Destinations gallery / Bento grid"
+      },
+      {
+        "url": "https://images.pexels.com/photos/18382278/pexels-photo-18382278.png",
+        "description": "Kyiv cobblestone street - Use in Day-wise itinerary"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1611110128271-bfb86aae0dc2",
+        "description": "White and brown concrete house - Use for accommodation or place"
+      }
+    ],
+    "food_dining": [
+      {
+        "url": "https://images.pexels.com/photos/35420084/pexels-photo-35420084.jpeg",
+        "description": "Elegantly plated fine dining - Use for Dinner spots"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1599731316496-a3018cde6bda",
+        "description": "Cooked food on white plate - Use for Lunch spots"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Create a .env file with map and travel API keys placeholder.",
+    "Implement multi-step form with destination, calendar, and food preferences.",
+    "Build 'Bento' grid layout for Flights and Places to visit. Avoid symmetrical bootstrap columns.",
+    "Implement the day-wise travel guide using a vertical timeline or editorial asymmetrical layout.",
+    "Use 'Playfair Display' for Headings, 'Work Sans' for Body, 'IBM Plex Mono' for labels.",
+    "Apply `data-testid` attributes to all interactive elements.",
+    "Do NOT use generic purple or blue gradients. Strictly stick to the Organic & Earthy color palette.",
+    "Ensure the map has a custom style if possible, or blends well visually with the #F9F8F6 background."
+  ]
+}

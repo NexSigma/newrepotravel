@@ -1,0 +1,39 @@
+# Vercel ignores these from the build environment
+node_modules
+**/node_modules
+.git
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Emergent-only artifacts (Vercel doesn't need them)
+backend/.venv
+test_reports
+tests
+**/test_*.py
+memory
+plugins/health-check
+
+# Build outputs (will be regenerated)
+frontend/build
+build
+dist
+
+# IDE / OS
+.DS_Store
+.idea
+.vscode
+
+# Local env files (Vercel uses dashboard env vars)
+.env
+.env.*
+backend/.env
+frontend/.env
+
+# Don't ship the user's downloadable zip into the deploy
+frontend/public/voyager-journal.zip

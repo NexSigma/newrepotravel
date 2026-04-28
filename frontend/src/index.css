@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Travel Journal Theme — Scandinavian / Earthy ─── */
+:root {
+    --tp-bg: #f9f8f6;
+    --tp-surface: #f2f1ec;
+    --tp-primary: #c27357;
+    --tp-primary-hover: #a8634b;
+    --tp-secondary: #4a5d4e;
+    --tp-text: #1c1c1a;
+    --tp-text-soft: #63635e;
+    --tp-border: #e5e4e0;
+    --tp-accent: #dbcba7;
+}
+
+@layer base {
+    :root {
+        --background: 40 18% 97%;
+        --foreground: 60 5% 11%;
+        --card: 40 18% 97%;
+        --card-foreground: 60 5% 11%;
+        --popover: 40 18% 97%;
+        --popover-foreground: 60 5% 11%;
+        --primary: 17 47% 55%;
+        --primary-foreground: 40 18% 97%;
+        --secondary: 130 11% 33%;
+        --secondary-foreground: 40 18% 97%;
+        --muted: 40 9% 93%;
+        --muted-foreground: 50 4% 40%;
+        --accent: 41 41% 76%;
+        --accent-foreground: 60 5% 11%;
+        --destructive: 0 70% 45%;
+        --destructive-foreground: 40 18% 97%;
+        --border: 45 11% 89%;
+        --input: 45 11% 89%;
+        --ring: 17 47% 55%;
+        --radius: 0;
+    }
+}
+
+html,
+body,
+#root {
+    background: var(--tp-bg);
+    color: var(--tp-text);
+    font-family: "Work Sans", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    margin: 0;
+}
+
+.font-display {
+    font-family: "Playfair Display", Georgia, serif;
+    letter-spacing: -0.02em;
+}
+
+.font-mono-label {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    font-size: 0.7rem;
+}
+
+.tp-card {
+    background: var(--tp-bg);
+    border: 1px solid var(--tp-border);
+    transition:
+        border-color 0.25s ease,
+        transform 0.25s ease;
+}
+
+.tp-card:hover {
+    border-color: var(--tp-text);
+    transform: translateY(-2px);
+}
+
+.tp-divider {
+    height: 1px;
+    background: var(--tp-border);
+}
+
+.tp-fade-up {
+    animation: tpFadeUp 0.7s ease-out both;
+}
+
+@keyframes tpFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Grain texture overlay (subtle) */
+.tp-grain::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    z-index: 1;
+    opacity: 0.5;
+    mix-blend-mode: multiply;
+}
+
+/* Override calendar default blue */
+.rdp {
+    --rdp-accent-color: var(--tp-primary);
+    --rdp-background-color: var(--tp-accent);
+}
+
+/* Buttons - flat sharp travel-poster feel */
+.tp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--tp-text);
+    color: var(--tp-bg);
+    padding: 0.85rem 1.6rem;
+    font-family: "IBM Plex Mono", monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 0.75rem;
+    border: 1px solid var(--tp-text);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+.tp-btn:hover {
+    background: var(--tp-primary);
+    border-color: var(--tp-primary);
+    color: var(--tp-bg);
+}
+.tp-btn[disabled] {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.tp-btn-ghost {
+    background: transparent;
+    color: var(--tp-text);
+}
+.tp-btn-ghost:hover {
+    background: var(--tp-text);
+    color: var(--tp-bg);
+}
+
+.tp-input {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--tp-border);
+    padding: 0.75rem 0;
+    width: 100%;
+    font-family: "Work Sans", sans-serif;
+    font-size: 1rem;
+    color: var(--tp-text);
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+.tp-input:focus {
+    border-color: var(--tp-primary);
+}
+
+::selection {
+    background: var(--tp-primary);
+    color: var(--tp-bg);
+}

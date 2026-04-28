@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Travel Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --tp-bg:#F9F8F6; --tp-surface:#F2F1EC; --tp-primary:#C27357; --tp-primary-hover:#A8634B;
+    --tp-secondary:#4A5D4E; --tp-text:#1C1C1A; --tp-text-soft:#63635E; --tp-border:#E5E4E0;
+  }
+  html,body{background:var(--tp-bg);color:var(--tp-text);font-family:"Work Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  ::selection{background:var(--tp-primary);color:var(--tp-bg)}
+  .font-display{font-family:"Playfair Display",Georgia,serif;letter-spacing:-0.02em}
+  .font-mono-label{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:0.2em;font-size:.7rem}
+  .tp-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:var(--tp-text);color:var(--tp-bg);
+    padding:.85rem 1.6rem;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.18em;font-size:.75rem;
+    border:1px solid var(--tp-text);transition:all .2s ease;cursor:pointer}
+  .tp-btn:hover{background:var(--tp-primary);border-color:var(--tp-primary)}
+  .tp-btn[disabled]{opacity:.4;cursor:not-allowed}
+  .tp-btn-ghost{background:transparent;color:var(--tp-text)}
+  .tp-btn-ghost:hover{background:var(--tp-text);color:var(--tp-bg)}
+  .tp-input{background:transparent;border:0;border-bottom:1px solid var(--tp-border);padding:.75rem 0;width:100%;
+    font-family:"Work Sans",sans-serif;font-size:1rem;color:var(--tp-text);outline:none;transition:border-color .2s ease}
+  .tp-input:focus{border-color:var(--tp-primary)}
+  .tp-card{border:1px solid var(--tp-border);transition:border-color .25s,transform .25s}
+  .tp-card:hover{border-color:var(--tp-text);transform:translateY(-2px)}
+  .tp-divider{height:1px;background:var(--tp-border)}
+  .tp-fade-up{animation:tpFadeUp .7s ease-out both}
+  @keyframes tpFadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .hidden-section{display:none}
+  .grain::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    z-index:1;opacity:.5;mix-blend-mode:multiply}
+  input[type="date"]{font-family:"Work Sans",sans-serif}
+  .chip{padding:.5rem 1rem;border:1px solid var(--tp-border);font-size:.875rem;cursor:pointer;transition:all .2s}
+  .chip:hover{border-color:var(--tp-text)}
+  .chip.active{background:var(--tp-text);color:var(--tp-bg);border-color:var(--tp-text)}
+  .food{padding:1.25rem;cursor:pointer;transition:all .2s;background:var(--tp-bg)}
+  .food:hover{background:var(--tp-surface)}
+  .food.active{background:var(--tp-text);color:var(--tp-bg)}
+  .food.active .label{color:rgba(255,255,255,.7)}
+  .label{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.2em;font-size:.625rem;color:var(--tp-text-soft)}
+  .spinner{width:18px;height:18px;border:2px solid var(--tp-border);border-top-color:var(--tp-primary);border-radius:50%;animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body class="grain">
+<!-- ─── KEY BANNER (only shown if no key set) ─── -->
+<div id="key-banner" class="hidden-section bg-[#FFF6E5] border-b border-[#E5C9A0] px-6 md:px-12 py-3 text-sm">
+  ⚠️ Set your Groq API key to enable AI plan generation.
+  <button id="set-key-btn" class="underline ml-2">Add key</button>
+  &nbsp; Get a free key at <a href="https://console.groq.com" target="_blank" rel="noopener" class="underline">console.groq.com</a>.
+</div>
+
+<!-- ═══════════════════════ LANDING ═══════════════════════ -->
+<section id="landing">
+  <header class="px-6 md:px-12 lg:px-24 py-6 flex items-center justify-between relative z-10">
+    <div class="flex items-center gap-2">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C27357" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/></svg>
+      <span class="font-mono-label">AI · TRAVEL PLANNER</span>
+    </div>
+    <button id="settings-btn" class="font-mono-label hover:text-[var(--tp-primary)]" title="Settings">SETTINGS</button>
+  </header>
+
+  <section class="relative px-6 md:px-12 lg:px-24 pt-12 pb-24 md:pb-32">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-end">
+      <div class="lg:col-span-7 tp-fade-up">
+        <p class="font-mono-label text-[var(--tp-text-soft)] mb-6">EST. 2026 — ISSUE NO. 01</p>
+        <h1 class="font-display text-5xl sm:text-7xl lg:text-[8rem] leading-[0.92] font-medium">
+          Plan a trip<br>that <em class="text-[var(--tp-primary)] not-italic">reads</em><br>like a journal.
+        </h1>
+        <p class="mt-8 max-w-xl text-lg text-[var(--tp-text-soft)] leading-relaxed">
+          Pick a destination, a few dates, and the food you actually love.
+          We'll write you a day-by-day itinerary worth bookmarking — places, lunch, dinner and the small reasons each one matters.
+        </p>
+        <div class="mt-10 flex flex-wrap items-center gap-4">
+          <button class="tp-btn" onclick="showSection('planner')">START PLANNING →</button>
+          <button class="tp-btn tp-btn-ghost" onclick="loadSavedPlans()">MY TRIPS</button>
+        </div>
+      </div>
+      <div class="lg:col-span-5 tp-fade-up" style="animation-delay:.15s">
+        <div class="relative">
+          <img src="https://images.pexels.com/photos/31692570/pexels-photo-31692570.jpeg" alt="Tromsø" class="w-full h-[420px] md:h-[560px] object-cover">
+          <div class="absolute -bottom-6 -left-6 bg-[var(--tp-bg)] border border-[var(--tp-border)] px-5 py-4 hidden md:block">
+            <p class="font-mono-label text-[var(--tp-text-soft)]">CHAPTER 01</p>
+            <p class="font-display text-2xl">Tromsø, in winter</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tp-divider mx-6 md:mx-12 lg:mx-24"></div>
+
+  <section class="px-6 md:px-12 lg:px-24 py-20 md:py-28">
+    <p class="font-mono-label text-[var(--tp-text-soft)] mb-6">— THE METHOD</p>
+    <h2 class="font-display text-4xl sm:text-5xl lg:text-6xl max-w-3xl">Three small choices. One thoughtful plan.</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--tp-border)] mt-16 border border-[var(--tp-border)]">
+      <div class="bg-[var(--tp-bg)] p-10"><p class="font-mono-label text-[var(--tp-primary)]">STEP 01</p><h3 class="font-display text-2xl mt-6 mb-3">Pick a place</h3><p class="text-[var(--tp-text-soft)]">Type any city or pick from suggestions.</p></div>
+      <div class="bg-[var(--tp-bg)] p-10"><p class="font-mono-label text-[var(--tp-primary)]">STEP 02</p><h3 class="font-display text-2xl mt-6 mb-3">Choose your days</h3><p class="text-[var(--tp-text-soft)]">A simple date range — we'll size the journal.</p></div>
+      <div class="bg-[var(--tp-bg)] p-10"><p class="font-mono-label text-[var(--tp-primary)]">STEP 03</p><h3 class="font-display text-2xl mt-6 mb-3">Set your taste</h3><p class="text-[var(--tp-text-soft)]">Vegetarian, street food, fine dining — we'll match.</p></div>
+    </div>
+  </section>
+
+  <footer class="border-t border-[var(--tp-border)] px-6 md:px-12 lg:px-24 py-10 flex flex-col md:flex-row justify-between gap-4">
+    <p class="font-mono-label text-[var(--tp-text-soft)]">© AI TRAVEL PLANNER · 2026</p>
+    <p class="font-mono-label text-[var(--tp-text-soft)]">RUNS LOCALLY · GROQ + OPENSTREETMAP</p>
+  </footer>
+</section>
+
+<!-- ═══════════════════════ PLANNER ═══════════════════════ -->
+<section id="planner" class="hidden-section">
+  <header class="px-6 md:px-12 lg:px-24 py-6 flex items-center justify-between">
+    <button onclick="showSection('landing')" class="flex items-center gap-2">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C27357" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/></svg>
+      <span class="font-mono-label">AI · TRAVEL PLANNER</span>
+    </button>
+    <p class="font-mono-label text-[var(--tp-text-soft)]"><span id="step-num">1</span> / 3</p>
+  </header>
+  <div class="tp-divider mx-6 md:mx-12 lg:mx-24"></div>
+
+  <main class="px-6 md:px-12 lg:px-24 py-16 md:py-20 max-w-5xl">
+    <!-- STEP 1 -->
+    <div id="step1" class="tp-fade-up">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-6">CHAPTER 01 — DESTINATION</p>
+      <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl leading-none mb-12">Where to,<br><em class="text-[var(--tp-primary)] not-italic">traveler?</em></h1>
+      <label class="font-mono-label text-[var(--tp-text-soft)] block mb-2">DESTINATION</label>
+      <input id="destination" class="tp-input text-2xl md:text-3xl font-display" placeholder="e.g. Kyoto, Japan">
+      <div class="mt-10">
+        <p class="font-mono-label text-[var(--tp-text-soft)] mb-4">SUGGESTIONS</p>
+        <div id="suggestions" class="flex flex-wrap gap-3"></div>
+      </div>
+      <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div><label class="font-mono-label text-[var(--tp-text-soft)] block mb-2">ORIGIN CITY (OPTIONAL)</label><input id="origin" class="tp-input" placeholder="e.g. New York"></div>
+        <div><label class="font-mono-label text-[var(--tp-text-soft)] block mb-2">TRAVELERS</label><input id="travelers" class="tp-input" type="number" min="1" max="20" value="2"></div>
+      </div>
+      <div class="mt-16 flex justify-end"><button id="next1" class="tp-btn" disabled onclick="goStep(2)">CONTINUE →</button></div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="step2" class="hidden-section tp-fade-up">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-6">CHAPTER 02 — DATES</p>
+      <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl leading-none mb-12">When does the<br><em class="text-[var(--tp-primary)] not-italic">story</em> begin?</h1>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-2xl">
+        <div><label class="font-mono-label text-[var(--tp-text-soft)] block mb-2">FROM</label><input id="start-date" class="tp-input text-xl font-display" type="date"></div>
+        <div><label class="font-mono-label text-[var(--tp-text-soft)] block mb-2">TO</label><input id="end-date" class="tp-input text-xl font-display" type="date"></div>
+      </div>
+      <div class="mt-16 flex justify-between"><button class="tp-btn tp-btn-ghost" onclick="goStep(1)">← BACK</button><button id="next2" class="tp-btn" disabled onclick="goStep(3)">CONTINUE →</button></div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="step3" class="hidden-section tp-fade-up">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-6">CHAPTER 03 — TASTE</p>
+      <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl leading-none mb-6">How do you<br><em class="text-[var(--tp-primary)] not-italic">eat</em>?</h1>
+      <p class="text-[var(--tp-text-soft)] max-w-xl mb-10">Select all that apply. We'll match restaurants and meals to your taste.</p>
+      <div id="foods" class="grid grid-cols-2 md:grid-cols-5 gap-px bg-[var(--tp-border)] border border-[var(--tp-border)]"></div>
+      <div class="mt-16 flex justify-between"><button class="tp-btn tp-btn-ghost" onclick="goStep(2)">← BACK</button><button id="generate-btn" class="tp-btn" onclick="generate()">GENERATE MY JOURNEY →</button></div>
+    </div>
+  </main>
+</section>
+
+<!-- ═══════════════════════ RESULTS ═══════════════════════ -->
+<section id="results" class="hidden-section"></section>
+
+<!-- ═══════════════════════ LOADING OVERLAY ═══════════════════════ -->
+<div id="loading" class="hidden-section fixed inset-0 z-50 bg-[var(--tp-bg)]/95 backdrop-blur flex items-center justify-center">
+  <div class="text-center max-w-md px-6">
+    <div class="font-mono-label text-[var(--tp-primary)] mb-6">PLEASE HOLD…</div>
+    <p id="loading-msg" class="font-display text-3xl md:text-4xl leading-tight">Writing your day-by-day journal…</p>
+    <div class="mt-8 h-px w-full bg-[var(--tp-border)] overflow-hidden"><div class="h-full bg-[var(--tp-primary)] animate-pulse w-1/2"></div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ KEY DIALOG ═══════════════════════ -->
+<div id="key-dialog" class="hidden-section fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4">
+  <div class="bg-[var(--tp-bg)] border border-[var(--tp-border)] max-w-lg w-full p-8">
+    <p class="font-mono-label text-[var(--tp-primary)] mb-3">SETTINGS</p>
+    <h3 class="font-display text-3xl mb-6">Your API keys</h3>
+    <p class="text-sm text-[var(--tp-text-soft)] mb-6">Stored only in your browser (localStorage). Never sent anywhere except directly to the providers.</p>
+    <label class="font-mono-label text-[var(--tp-text-soft)] block mb-2">GROQ API KEY <span class="text-[var(--tp-primary)]">(required)</span></label>
+    <input id="key-groq" class="tp-input mb-6" placeholder="gsk_...">
+    <label class="font-mono-label text-[var(--tp-text-soft)] block mb-2">UNSPLASH ACCESS KEY (optional)</label>
+    <input id="key-unsplash" class="tp-input mb-8" placeholder="leave blank for fallback images">
+    <div class="flex justify-end gap-3"><button class="tp-btn tp-btn-ghost" onclick="closeKeyDialog()">CANCEL</button><button class="tp-btn" onclick="saveKeys()">SAVE</button></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ TOAST ═══════════════════════ -->
+<div id="toast" class="hidden-section fixed top-6 left-1/2 -translate-x-1/2 z-[60] bg-[var(--tp-text)] text-[var(--tp-bg)] px-5 py-3 font-mono-label"></div>
+
+<script>
+/* ──────────────────── State ──────────────────── */
+const STATE = {
+  destination: "", origin: "", travelers: 2,
+  startDate: "", endDate: "",
+  foods: [],
+  step: 1,
+  plan: null, flights: [],
+  currentPlanId: null,
+};
+const SUGGESTIONS = [
+  ["Paris, France","Romance & art"],["Tokyo, Japan","Neon & tradition"],["Bali, Indonesia","Beach & temples"],
+  ["Reykjavik, Iceland","Northern lights"],["Santorini, Greece","Whitewashed cliffs"],["Kyoto, Japan","Zen gardens"],
+  ["Barcelona, Spain","Gaudí & tapas"],["Marrakech, Morocco","Souks & spice"],
+];
+const FOOD_OPTIONS = ["Vegetarian","Vegan","Halal","Kosher","Gluten-free","Street food","Fine dining","Local specialties","Seafood","Spicy"];
+
+const KEYS = { groq: "", unsplash: "" };
+
+/* ──────────────────── Utils ──────────────────── */
+function $(id){return document.getElementById(id)}
+function showSection(name){
+  ["landing","planner","results"].forEach(s=>{$(s).classList.toggle("hidden-section", s!==name)});
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function showToast(msg){const t=$("toast");t.textContent=msg;t.classList.remove("hidden-section");setTimeout(()=>t.classList.add("hidden-section"),3000)}
+function showLoading(msg){$("loading-msg").textContent=msg;$("loading").classList.remove("hidden-section")}
+function hideLoading(){$("loading").classList.add("hidden-section")}
+function daysBetween(a,b){const d=Math.round((new Date(b)-new Date(a))/86400000)+1;return Math.max(1,d)}
+
+/* ──────────────────── Keys ──────────────────── */
+function loadKeys(){
+  KEYS.groq = localStorage.getItem("groqKey") || "";
+  KEYS.unsplash = localStorage.getItem("unsplashKey") || "";
+  if(!KEYS.groq) $("key-banner").classList.remove("hidden-section");
+  else $("key-banner").classList.add("hidden-section");
+}
+function openKeyDialog(){$("key-groq").value=KEYS.groq;$("key-unsplash").value=KEYS.unsplash;$("key-dialog").classList.remove("hidden-section")}
+function closeKeyDialog(){$("key-dialog").classList.add("hidden-section")}
+function saveKeys(){
+  KEYS.groq=$("key-groq").value.trim();
+  KEYS.unsplash=$("key-unsplash").value.trim();
+  localStorage.setItem("groqKey",KEYS.groq);
+  localStorage.setItem("unsplashKey",KEYS.unsplash);
+  closeKeyDialog();
+  loadKeys();
+  showToast("KEYS SAVED");
+}
+$("set-key-btn").onclick=openKeyDialog;
+$("settings-btn").onclick=openKeyDialog;
+
+/* ──────────────────── Build UI ──────────────────── */
+function buildSuggestions(){
+  const wrap=$("suggestions");wrap.innerHTML="";
+  SUGGESTIONS.forEach(([name,tag])=>{
+    const b=document.createElement("button");
+    b.className="chip";
+    b.innerHTML=`<span class="font-display text-base">${name}</span> <span class="label ml-2">${tag}</span>`;
+    b.onclick=()=>{$("destination").value=name;STATE.destination=name;updateNext1();
+      [...wrap.children].forEach(c=>c.classList.remove("active"));b.classList.add("active");};
+    wrap.appendChild(b);
+  });
+}
+function buildFoods(){
+  const wrap=$("foods");wrap.innerHTML="";
+  FOOD_OPTIONS.forEach(f=>{
+    const b=document.createElement("button");
+    b.className="food";
+    b.innerHTML=`<p class="label">TAP TO ADD</p><p class="font-display text-xl mt-2">${f}</p>`;
+    b.onclick=()=>{
+      const i=STATE.foods.indexOf(f);
+      if(i>=0){STATE.foods.splice(i,1);b.classList.remove("active");b.querySelector(".label").textContent="TAP TO ADD";}
+      else{STATE.foods.push(f);b.classList.add("active");b.querySelector(".label").textContent="SELECTED";}
+    };
+    wrap.appendChild(b);
+  });
+}
+buildSuggestions();buildFoods();loadKeys();
+
+/* ──────────────────── Form wiring ──────────────────── */
+function updateNext1(){
+  STATE.destination=$("destination").value.trim();
+  STATE.origin=$("origin").value.trim();
+  STATE.travelers=Math.max(1,parseInt($("travelers").value)||1);
+  $("next1").disabled=STATE.destination.length<2;
+}
+function updateNext2(){
+  STATE.startDate=$("start-date").value;STATE.endDate=$("end-date").value;
+  $("next2").disabled=!STATE.startDate||!STATE.endDate||new Date(STATE.endDate)<new Date(STATE.startDate);
+}
+$("destination").addEventListener("input",updateNext1);
+$("origin").addEventListener("input",updateNext1);
+$("travelers").addEventListener("input",updateNext1);
+$("start-date").addEventListener("input",updateNext2);
+$("end-date").addEventListener("input",updateNext2);
+
+function goStep(n){
+  STATE.step=n;$("step-num").textContent=n;
+  ["step1","step2","step3"].forEach((s,i)=>$(s).classList.toggle("hidden-section",i+1!==n));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ──────────────────── Groq call ──────────────────── */
+async function callGroq(system,user,temperature=0.7){
+  if(!KEYS.groq) throw new Error("Missing Groq key. Click SETTINGS to add it.");
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+    method:"POST",
+    headers:{"Authorization":`Bearer ${KEYS.groq}`,"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"llama-3.3-70b-versatile",
+      messages:[{role:"system",content:system},{role:"user",content:user}],
+      response_format:{type:"json_object"},
+      temperature,
+    })
+  });
+  if(!r.ok){const t=await r.text();throw new Error(`Groq error ${r.status}: ${t.slice(0,200)}`);}
+  const data=await r.json();
+  const content=data.choices[0].message.content;
+  return JSON.parse(content);
+}
+
+/* ──────────────────── Mock flights ──────────────────── */
+function mockFlights(){
+  const lines=[["Delta","DL"],["United","UA"],["Lufthansa","LH"],["Emirates","EK"],["Air France","AF"],["British Airways","BA"]];
+  const out=[];
+  for(let i=0;i<5;i++){
+    const [a,c]=lines[Math.floor(Math.random()*lines.length)];
+    const dep=5+Math.floor(Math.random()*17),dur=3+Math.floor(Math.random()*11);
+    const m=["00","15","30","45"];
+    out.push({
+      airline:a,flight_no:c+(100+Math.floor(Math.random()*899)),
+      depart_time:String(dep).padStart(2,"0")+":"+m[Math.floor(Math.random()*4)],
+      arrive_time:String((dep+dur)%24).padStart(2,"0")+":"+m[Math.floor(Math.random()*4)],
+      duration:`${dur}h ${[0,15,30,45][Math.floor(Math.random()*4)]}m`,
+      stops:Math.random()<.6?0:1,price_usd:280+Math.floor(Math.random()*900),cabin:"Economy",
+    });
+  }
+  return out;
+}
+
+/* ──────────────────── Generate ──────────────────── */
+async function generate(){
+  if(!KEYS.groq){openKeyDialog();return;}
+  showLoading("Writing your day-by-day journal…");
+  try{
+    const n=daysBetween(STATE.startDate,STATE.endDate);
+    const foods=STATE.foods.length?STATE.foods.join(", "):"any cuisine";
+    const sys="You are an expert travel planner. Always respond with valid JSON only, no prose. Use realistic places, restaurants, neighborhoods.";
+    const user=`Plan a ${n}-day trip to ${STATE.destination} for ${STATE.travelers} traveler(s),
+budget mid-range, food preferences: ${foods}, dates: ${STATE.startDate} to ${STATE.endDate}.
+
+Return ONLY this JSON:
+{
+  "destination":"${STATE.destination}",
+  "summary":"2-3 sentence trip vibe overview",
+  "best_time_note":"1-line weather/season tip for these dates",
+  "places":[{"name":"...","category":"Landmark|Museum|Park|Neighborhood|Viewpoint","must_visit_reason":"1-2 sentences","lat":0.0,"lng":0.0}],
+  "itinerary":[{"day":1,"title":"Short evocative title",
+    "morning":{"place":"Name","what":"Activity","why":"1 sentence"},
+    "lunch":{"place":"Restaurant","cuisine":"Type","why":"1 sentence"},
+    "afternoon":{"place":"Name","what":"Activity","why":"1 sentence"},
+    "dinner":{"place":"Restaurant","cuisine":"Type","why":"1 sentence"},
+    "tip":"1 local tip"}],
+  "tips":["3 short practical tips"]
+}
+6-9 places. Exactly ${n} itinerary days. Real lat/lng. Restaurants match preferences when possible.`;
+    STATE.plan=await callGroq(sys,user,0.7);
+    showLoading("Looking up flight options…");
+    STATE.flights=mockFlights();
+    savePlanLocally();
+    renderResults();
+    showSection("results");
+  }catch(e){
+    showToast(e.message||"Generation failed");
+  }finally{hideLoading();}
+}
+
+/* ──────────────────── Save / load ──────────────────── */
+function savePlanLocally(){
+  const id=Date.now().toString(36);
+  STATE.currentPlanId=id;
+  const all=JSON.parse(localStorage.getItem("plans")||"[]");
+  all.unshift({
+    id,destination:STATE.destination,origin:STATE.origin,
+    start_date:STATE.startDate,end_date:STATE.endDate,
+    travelers:STATE.travelers,food_preferences:STATE.foods,
+    plan:STATE.plan,flights:STATE.flights,
+    created_at:new Date().toISOString(),
+  });
+  localStorage.setItem("plans",JSON.stringify(all.slice(0,50)));
+}
+function loadSavedPlans(){
+  const all=JSON.parse(localStorage.getItem("plans")||"[]");
+  if(!all.length){showToast("NO SAVED TRIPS YET");return;}
+  showSection("results");renderSavedList(all);
+}
+
+/* ──────────────────── Unsplash ──────────────────── */
+async function placeImage(query){
+  const fallback=`https://source.unsplash.com/featured/?${encodeURIComponent(query)}`;
+  if(!KEYS.unsplash) return fallback;
+  try{
+    const r=await fetch(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&per_page=1&orientation=landscape`,
+      {headers:{"Authorization":`Client-ID ${KEYS.unsplash}`}});
+    if(!r.ok) return fallback;
+    const d=await r.json();
+    return d.results?.[0]?.urls?.regular||fallback;
+  }catch{return fallback;}
+}
+
+/* ──────────────────── Render results ──────────────────── */
+function escapeHTML(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderResults(){
+  const p=STATE.plan;const places=p.places||[];const itin=p.itinerary||[];const flights=STATE.flights||[];
+  $("results").innerHTML=`
+    <header class="px-6 md:px-12 lg:px-24 py-6 flex items-center justify-between">
+      <button onclick="showSection('landing')" class="flex items-center gap-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C27357" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/></svg>
+        <span class="font-mono-label">AI · TRAVEL PLANNER</span>
+      </button>
+      <div class="flex gap-3">
+        <button class="tp-btn tp-btn-ghost" onclick="window.print()">PRINT</button>
+        <button class="tp-btn tp-btn-ghost" onclick="goStep(1);showSection('planner')">← NEW PLAN</button>
+      </div>
+    </header>
+    <section class="px-6 md:px-12 lg:px-24 pt-8 pb-16 md:pb-24">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-6">ISSUE NO. 01 — A ${itin.length}-DAY JOURNAL</p>
+      <h1 class="font-display text-5xl sm:text-7xl lg:text-[7rem] leading-[0.9]">${escapeHTML(STATE.destination)}.</h1>
+      <p class="mt-8 max-w-2xl text-lg text-[var(--tp-text-soft)] leading-relaxed">${escapeHTML(p.summary||"")}</p>
+      <div class="mt-10 grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--tp-border)] border border-[var(--tp-border)]">
+        <div class="bg-[var(--tp-bg)] p-6"><p class="label">FROM</p><p class="font-display text-lg mt-2">${escapeHTML(STATE.origin||"—")}</p></div>
+        <div class="bg-[var(--tp-bg)] p-6"><p class="label">DATES</p><p class="font-display text-lg mt-2">${STATE.startDate} → ${STATE.endDate}</p></div>
+        <div class="bg-[var(--tp-bg)] p-6"><p class="label">TRAVELERS</p><p class="font-display text-lg mt-2">${STATE.travelers}</p></div>
+        <div class="bg-[var(--tp-bg)] p-6"><p class="label">TASTE</p><p class="font-display text-lg mt-2">${escapeHTML(STATE.foods.join(", ")||"Open to all")}</p></div>
+      </div>
+      ${p.best_time_note?`<p class="mt-8 italic text-[var(--tp-secondary)]">✨ ${escapeHTML(p.best_time_note)}</p>`:""}
+    </section>
+    <div class="tp-divider mx-6 md:mx-12 lg:mx-24"></div>
+    <section class="px-6 md:px-12 lg:px-24 py-16 md:py-20">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-3">— FLIGHTS</p>
+      <h2 class="font-display text-4xl sm:text-5xl mb-10">Getting there.</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-[var(--tp-border)] border border-[var(--tp-border)]">
+        ${flights.map(f=>`<div class="bg-[var(--tp-bg)] p-6">
+          <p class="label">${escapeHTML(f.airline)} · ${escapeHTML(f.flight_no)}</p>
+          <p class="font-display text-3xl mt-2 leading-none">${f.depart_time} <span class="text-[var(--tp-text-soft)]">→</span> ${f.arrive_time}</p>
+          <div class="mt-4 flex items-center justify-between text-sm">
+            <p class="text-[var(--tp-text-soft)]">${escapeHTML(f.duration)} · ${f.stops===0?"Non-stop":f.stops+" stop"}</p>
+            <p class="font-display text-2xl">$${f.price_usd}</p>
+          </div></div>`).join("")}
+      </div>
+    </section>
+    <div class="tp-divider mx-6 md:mx-12 lg:mx-24"></div>
+    <section class="px-6 md:px-12 lg:px-24 py-16 md:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div class="lg:col-span-7">
+          <p class="font-mono-label text-[var(--tp-text-soft)] mb-3">— PLACES TO VISIT</p>
+          <h2 class="font-display text-4xl sm:text-5xl mb-10">Must-see, by us.</h2>
+          <div id="places-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            ${places.map((pl,i)=>`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name)}" target="_blank" rel="noopener" class="tp-card block" data-place="${escapeHTML(pl.name)}" data-i="${i}">
+              <div class="aspect-[4/3] bg-[var(--tp-surface)] place-img" data-q="${escapeHTML(pl.name)}"></div>
+              <div class="p-5">
+                <p class="label">${escapeHTML(pl.category||"PLACE")} · 0${i+1}</p>
+                <h3 class="font-display text-2xl mb-3 mt-2 leading-tight">${escapeHTML(pl.name)}</h3>
+                <p class="text-sm text-[var(--tp-text-soft)] leading-relaxed">${escapeHTML(pl.must_visit_reason||"")}</p>
+              </div></a>`).join("")}
+          </div>
+        </div>
+        <div class="lg:col-span-5">
+          <p class="font-mono-label text-[var(--tp-text-soft)] mb-3">— THE MAP</p>
+          <h2 class="font-display text-4xl sm:text-5xl mb-10">Lay of the land.</h2>
+          ${(()=>{const c=places.find(x=>x.lat&&x.lng);
+            const bbox=c?`${c.lng-0.05},${c.lat-0.05},${c.lng+0.05},${c.lat+0.05}`:"-0.2,51.45,0.0,51.55";
+            const mk=c?`&marker=${c.lat},${c.lng}`:"";
+            return `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${mk}" class="w-full h-[600px] border border-[var(--tp-border)]" loading="lazy"></iframe>`;})()}
+          <div class="mt-4 max-h-48 overflow-auto border border-[var(--tp-border)]">
+            ${places.map(pl=>`<a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(pl.name+", "+STATE.destination)}" target="_blank" rel="noopener" class="flex items-center justify-between px-4 py-3 border-b border-[var(--tp-border)] last:border-b-0 hover:bg-[var(--tp-surface)]"><span class="font-display text-base">${escapeHTML(pl.name)}</span><span class="label" style="color:var(--tp-primary)">DIRECTIONS →</span></a>`).join("")}
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="tp-divider mx-6 md:mx-12 lg:mx-24"></div>
+    <section class="px-6 md:px-12 lg:px-24 py-16 md:py-24">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-3">— DAY BY DAY</p>
+      <h2 class="font-display text-4xl sm:text-5xl mb-12">The full journal.</h2>
+      <div class="space-y-16">
+        ${itin.map(d=>{
+          const heroQ=d.morning?.place||d.afternoon?.place||STATE.destination;
+          const slot=(label,it)=>`<div class="flex gap-4">
+            <div class="pt-1"><span class="block w-2 h-2 rounded-full bg-[var(--tp-primary)] mt-2"></span></div>
+            <div class="flex-1"><p class="label mb-1">${label}</p>
+            <p class="font-display text-xl mb-1 leading-tight">${escapeHTML(it?.place||"—")}</p>
+            ${it?.cuisine?`<p class="label" style="color:var(--tp-secondary)">${escapeHTML(it.cuisine)}</p>`:""}
+            ${it?.what?`<p class="text-sm text-[var(--tp-text-soft)] mb-1">${escapeHTML(it.what)}</p>`:""}
+            ${it?.why?`<p class="text-sm leading-relaxed">${escapeHTML(it.why)}</p>`:""}</div></div>`;
+          return `<article class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-4">
+              <p class="label" style="color:var(--tp-primary)">DAY ${String(d.day).padStart(2,"0")}</p>
+              <h3 class="font-display text-4xl leading-none my-3">${escapeHTML(d.title||"Chapter "+d.day)}</h3>
+              <div class="w-full h-64 bg-[var(--tp-surface)] place-img" data-q="${escapeHTML(heroQ)}"></div>
+            </div>
+            <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8 border-l border-[var(--tp-border)] pl-8">
+              ${slot("MORNING",d.morning)}
+              ${slot("LUNCH",d.lunch)}
+              ${slot("AFTERNOON",d.afternoon)}
+              ${slot("DINNER",d.dinner)}
+              ${d.tip?`<div class="md:col-span-2 flex gap-4 pt-4 border-t border-[var(--tp-border)]"><span class="font-mono-label" style="color:var(--tp-secondary)">💡</span><p class="italic" style="color:var(--tp-secondary)">${escapeHTML(d.tip)}</p></div>`:""}
+            </div></article>`;
+        }).join("")}
+      </div>
+    </section>
+    ${p.tips?.length?`<div class="tp-divider mx-6 md:mx-12 lg:mx-24"></div>
+    <section class="px-6 md:px-12 lg:px-24 py-16 md:py-20">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-3">— LOCAL TIPS</p>
+      <h2 class="font-display text-4xl sm:text-5xl mb-10">A few small things.</h2>
+      <ol class="space-y-4 max-w-2xl">${p.tips.map((t,i)=>`<li class="flex gap-4"><span class="font-mono-label" style="color:var(--tp-primary)">0${i+1}</span><span class="text-lg leading-relaxed">${escapeHTML(t)}</span></li>`).join("")}</ol>
+    </section>`:""}
+    <footer class="border-t border-[var(--tp-border)] px-6 md:px-12 lg:px-24 py-10 flex flex-col md:flex-row justify-between gap-4">
+      <p class="font-mono-label text-[var(--tp-text-soft)]">© AI TRAVEL PLANNER · END OF ISSUE</p>
+      <p class="font-mono-label text-[var(--tp-text-soft)]">SAVED IN YOUR BROWSER</p>
+    </footer>
+  `;
+  // Lazy-load images for places
+  document.querySelectorAll("#results .place-img").forEach(async el=>{
+    const url=await placeImage(el.dataset.q);
+    el.style.backgroundImage=`url("${url}")`;
+    el.style.backgroundSize="cover";
+    el.style.backgroundPosition="center";
+  });
+}
+
+function renderSavedList(all){
+  $("results").innerHTML=`
+    <header class="px-6 md:px-12 lg:px-24 py-6 flex items-center justify-between">
+      <button onclick="showSection('landing')" class="flex items-center gap-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C27357" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/></svg>
+        <span class="font-mono-label">AI · TRAVEL PLANNER</span>
+      </button>
+      <button class="tp-btn" onclick="goStep(1);showSection('planner')">+ NEW PLAN</button>
+    </header>
+    <section class="px-6 md:px-12 lg:px-24 py-16 md:py-20">
+      <p class="font-mono-label text-[var(--tp-text-soft)] mb-6">— ARCHIVE</p>
+      <h1 class="font-display text-5xl sm:text-6xl mb-12">Your saved trips.</h1>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        ${all.map(p=>`<button class="tp-card text-left p-6" onclick="openSavedPlan('${p.id}')">
+          <p class="label">${p.start_date} → ${p.end_date} · ${p.travelers} travelers</p>
+          <h3 class="font-display text-3xl mt-3">${escapeHTML(p.destination)}</h3>
+          <p class="text-sm text-[var(--tp-text-soft)] mt-3 line-clamp-2">${escapeHTML(p.plan?.summary||"")}</p>
+          <p class="label mt-4">OPEN →</p></button>`).join("")}
+      </div>
+    </section>`;
+}
+function openSavedPlan(id){
+  const all=JSON.parse(localStorage.getItem("plans")||"[]");
+  const p=all.find(x=>x.id===id);if(!p)return;
+  STATE.destination=p.destination;STATE.origin=p.origin||"";STATE.startDate=p.start_date;STATE.endDate=p.end_date;
+  STATE.travelers=p.travelers;STATE.foods=p.food_preferences||[];STATE.plan=p.plan;STATE.flights=p.flights||[];
+  STATE.currentPlanId=p.id;
+  renderResults();
+}
+</script>
+</body>
+</html>
